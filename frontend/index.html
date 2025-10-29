@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Savius Guardian - Sistema di Rilevamento Violazioni</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <h1>🛡️ Savius Guardian</h1>
+                <p class="subtitle">Sistema di Rilevamento Violazioni Trading</p>
+            </div>
+            <div class="status-indicator">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Connessione...</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Input Section -->
+            <section class="input-section" id="inputSection">
+                <div class="card">
+                    <h2>📊 Inserisci Dati Trading</h2>
+                    <p class="help-text">
+                        Incolla i dati delle operazioni del trader qui sotto.
+                        Il sistema supporta formati TSV, CSV o tabulari.
+                    </p>
+
+                    <div class="textarea-wrapper">
+                        <textarea
+                            id="tradeData"
+                            placeholder="Incolla qui i dati di trading (include header con le colonne)...
+
+Esempio:
+#    Simbolo    Ora inserimento    Ora eseuzione    Cancel time    Tipo ordine    Stato    Prezzo inserimento    Prezzo esecuzione    Quantità totale    Qta eseguita    Sorgente    Piattaforma    IP    Motivo
+1    NQ    2024-01-15 09:30:00    2024-01-15 09:30:01    ..."></textarea>
+                    </div>
+
+                    <div class="options-panel">
+                        <h3>⚙️ Opzioni di Analisi</h3>
+
+                        <div class="options-grid">
+                            <div class="option-group">
+                                <label>
+                                    <strong>HFT - Secondi minimi tra trade:</strong>
+                                    <input type="number" id="hftMinSeconds" value="5" min="1" max="60">
+                                </label>
+                            </div>
+
+                            <div class="option-group">
+                                <label>
+                                    <strong>HFT - Max trade per minuto:</strong>
+                                    <input type="number" id="hftMaxPerMinute" value="10" min="1" max="100">
+                                </label>
+                            </div>
+
+                            <div class="option-group">
+                                <label>
+                                    <strong>Hedging - Finestra temporale (minuti):</strong>
+                                    <input type="number" id="hedgingWindow" value="60" min="1" max="1440">
+                                </label>
+                            </div>
+
+                            <div class="option-group">
+                                <label>
+                                    <strong>Grid - Lunghezza minima pattern:</strong>
+                                    <input type="number" id="gridPattern" value="3" min="2" max="10">
+                                </label>
+                            </div>
+
+                            <div class="option-group">
+                                <label>
+                                    <input type="checkbox" id="enableAI">
+                                    Abilita Analisi AI (richiede API key)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary" id="analyzeBtn">
+                        <span id="analyzeText">🔍 Analizza Dati</span>
+                        <span id="loadingSpinner" class="spinner" style="display: none;"></span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="card">
+                    <div class="results-header">
+                        <h2>📋 Risultati Analisi</h2>
+                        <button class="btn-secondary" id="newAnalysisBtn">Nuova Analisi</button>
+                    </div>
+
+                    <!-- Overall Summary -->
+                    <div class="summary-card" id="summaryCard">
+                        <div class="summary-status">
+                            <div class="status-badge" id="overallStatus">ANALISI IN CORSO</div>
+                            <div class="risk-score">
+                                <span class="score-label">Score di Rischio:</span>
+                                <span class="score-value" id="riskScore">--</span>
+                            </div>
+                        </div>
+                        <div class="summary-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Totale Trade:</span>
+                                <span class="stat-value" id="totalTrades">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Violazioni:</span>
+                                <span class="stat-value" id="violationCount">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Strumenti:</span>
+                                <span class="stat-value" id="uniqueSymbols">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">IP Unici:</span>
+                                <span class="stat-value" id="uniqueIPs">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detection Results -->
+                    <div class="detection-grid">
+                        <!-- HFT Card -->
+                        <div class="detection-card" id="hftCard">
+                            <h3>⚡ High Frequency Trading</h3>
+                            <div class="detection-status">
+                                <span class="detection-badge" id="hftBadge">--</span>
+                                <span class="detection-score" id="hftScore">Score: --</span>
+                            </div>
+                            <div class="detection-details" id="hftDetails"></div>
+                        </div>
+
+                        <!-- Hedging Card -->
+                        <div class="detection-card" id="hedgingCard">
+                            <h3>🔄 Hedging</h3>
+                            <div class="detection-status">
+                                <span class="detection-badge" id="hedgingBadge">--</span>
+                                <span class="detection-score" id="hedgingScore">Score: --</span>
+                            </div>
+                            <div class="detection-details" id="hedgingDetails"></div>
+                        </div>
+
+                        <!-- Grid Card -->
+                        <div class="detection-card" id="gridCard">
+                            <h3>📐 Grid Trading</h3>
+                            <div class="detection-status">
+                                <span class="detection-badge" id="gridBadge">--</span>
+                                <span class="detection-score" id="gridScore">Score: --</span>
+                            </div>
+                            <div class="detection-details" id="gridDetails"></div>
+                        </div>
+
+                        <!-- IP Card -->
+                        <div class="detection-card" id="ipCard">
+                            <h3>🌐 IP Violations</h3>
+                            <div class="detection-status">
+                                <span class="detection-badge" id="ipBadge">--</span>
+                                <span class="detection-score" id="ipScore">Score: --</span>
+                            </div>
+                            <div class="detection-details" id="ipDetails"></div>
+                        </div>
+                    </div>
+
+                    <!-- AI Analysis -->
+                    <div class="ai-analysis" id="aiAnalysis" style="display: none;">
+                        <h3>🤖 Analisi AI</h3>
+                        <div class="ai-content" id="aiContent"></div>
+                    </div>
+
+                    <!-- Detailed Violations -->
+                    <div class="violations-section" id="violationsSection">
+                        <h3>📝 Dettaglio Violazioni</h3>
+                        <div id="violationsList"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Error Section -->
+            <section class="error-section" id="errorSection" style="display: none;">
+                <div class="card error-card">
+                    <h2>❌ Errore</h2>
+                    <p id="errorMessage"></p>
+                    <button class="btn-secondary" id="retryBtn">Riprova</button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>© 2024 Savius - Prop Firm Trading | Guardian v1.0</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
